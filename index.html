@@ -106,6 +106,38 @@
                 </div>
         </div>
 
+        <div class="border-t border-gray-800 pt-4" id="guideAccordion">
+            <div onclick="toggleAccordion('guideAccordion')" class="bg-gray-800/60 hover:bg-gray-800 border border-gray-700/70 p-4 rounded-xl cursor-pointer flex items-center justify-between transition group select-none">
+                <span class="text-sm font-bold tracking-wide text-gray-400 uppercase flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-blue-400"></i> App User & Safety Guide
+                </span>
+                <span class="text-xs text-gray-500 group-hover:text-gray-300 transition arrow-icon"><i class="fa-solid fa-chevron-right"></i></span>
+            </div>
+            <div class="accordion-content bg-gray-900/20 border-x border-b border-gray-800 px-5 rounded-b-xl">
+                <div class="py-5 space-y-4 text-sm text-gray-300 leading-relaxed">
+                    <div>
+                        <h4 class="font-bold text-gray-200 flex items-center gap-1.5"><i class="fa-solid fa-cloud text-blue-400 text-xs"></i> Cross-Device Cloud Syncing</h4>
+                        <p class="mt-1 text-xs text-gray-400">This application prioritizes dynamic data integrity by booting with a completely clean runtime environment every session. To interact with your data, click <strong>"Connect Drive"</strong> to run authorization, and then select <strong>"Sync"</strong> to pull down your database instance securely.</p>
+                    </div>
+                    <hr class="border-gray-800">
+                    <div>
+                        <h4 class="font-bold text-gray-200 flex items-center gap-1.5"><i class="fa-solid fa-hourglass-half text-amber-400 text-xs"></i> Intelligent FIFO Expiration Alert Engine</h4>
+                        <p class="mt-1 text-xs text-gray-400">Individual packaging batches are tracked autonomously using a First-In, First-Out (FIFO) sorting calculation loop. The closest-to-expiry inventory items automatically rise to the top of any expanded view. Status labels recalculate dynamically:</p>
+                        <ul class="list-disc list-inside ml-2 mt-1 text-xs text-gray-400 space-y-0.5">
+                            <li><span class="text-emerald-400 font-semibold">Green:</span> Secure inventory storage lifespan (&gt; 30 days left).</li>
+                            <li><span class="text-amber-400 font-semibold">Amber:</span> Warning threshold triggered. Unit expires in less than 30 days.</li>
+                            <li><span class="text-red-400 font-semibold">Red:</span> Expired state confirmed. Critical visual label notification.</li>
+                        </ul>
+                    </div>
+                    <hr class="border-gray-800">
+                    <div>
+                        <h4 class="font-bold text-gray-200 flex items-center gap-1.5"><i class="fa-solid fa-business-time text-emerald-400 text-xs"></i> Opened Log Timestamp Automation</h4>
+                        <p class="mt-1 text-xs text-gray-400">Toggling a batch variant to "Opened" appends a permanent calendar stamp directly into the notes array. This feature accommodates medication logic where a package's structural integrity safely degrades after exposure to air regardless of original factory printing labels.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </main>
 
     <div id="tagModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -114,7 +146,6 @@
                 <h3 class="text-lg font-bold text-gray-200"><i class="fa-solid fa-tags text-blue-400 mr-1"></i> Tag System</h3>
                 <button onclick="toggleTagModal(false)" class="text-gray-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <p class="text-xs text-gray-400 bg-gray-900 p-2 rounded border border-gray-700/60"><i class="fa-solid fa-circle-info text-blue-400 mr-1"></i> Double-click on any tag name text below to edit and rename it globally.</p>
             <form onsubmit="createNewTag(event)" class="flex gap-2">
                 <input type="text" id="newTagName" required placeholder="New tag name (e.g., Antibiotics)" class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500">
                 <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white text-sm px-4 py-1.5 rounded-lg font-medium transition">Add</button>
@@ -503,38 +534,44 @@
                     const row = document.createElement('div');
                     row.className = "flex items-center justify-between bg-gray-900 px-3 py-1.5 rounded border border-gray-700 text-sm";
                     row.innerHTML = `
-                        <span class="cursor-pointer font-medium text-gray-200 select-none hover:text-blue-400 transition" title="Double click to rename" ondblclick="inlineEditTag(${index}, this)">${tag}</span>
-                        <button onclick="deleteGlobalTag(${index})" class="text-gray-500 hover:text-red-400 transition"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                        <span id="tag-text-${index}" class="font-medium text-gray-200 select-none">${tag}</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="inlineEditTag(${index})" title="Rename Tag" class="text-gray-400 hover:text-blue-400 p-1 transition"><i class="fa-solid fa-pencil text-xs"></i></button>
+                            <button onclick="deleteGlobalTag(${index})" title="Delete Tag" class="text-gray-500 hover:text-red-400 p-1 transition"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                        </div>
                     `;
                     list.appendChild(row);
                 });
             }
         }
 
-        function inlineEditTag(index, element) {
+        function inlineEditTag(index) {
+            const labelSpan = document.getElementById(`tag-text-${index}`);
+            if (!labelSpan) return;
+            
             const oldName = state.tags[index];
             const input = document.createElement('input');
             input.type = 'text';
             input.value = oldName;
-            input.className = "bg-gray-800 border border-blue-500 rounded px-2 py-0.5 text-sm text-white focus:outline-none";
+            input.className = "bg-gray-800 border border-blue-500 rounded px-2 py-0.5 text-sm text-white w-2/3 focus:outline-none";
             
             input.onblur = function() {
-                finishTagEdit(index, oldName, input.value.trim(), element);
+                finishTagEdit(index, oldName, input.value.trim());
             };
             input.onkeydown = function(e) {
                 if (e.key === 'Enter') {
-                    finishTagEdit(index, oldName, input.value.trim(), element);
+                    finishTagEdit(index, oldName, input.value.trim());
                 }
             };
             
-            element.replaceWith(input);
+            labelSpan.replaceWith(input);
             input.focus();
             input.select();
         }
 
-        function finishTagEdit(index, oldName, newName, originalElement) {
+        function finishTagEdit(index, oldName, newName) {
             if (!newName || newName === oldName) {
-                toggleTagModal(true); // Redraws to safely reset
+                toggleTagModal(true); // Soft redraw resets inputs flawlessly
                 return;
             }
             if (state.tags.includes(newName)) {
@@ -543,10 +580,9 @@
                 return;
             }
 
-            // Update in core tags track configuration registry
             state.tags[index] = newName;
 
-            // Cascade update into all medicines containing this modified flag element string
+            // Cascade update down through all structural references
             state.medicines.forEach(med => {
                 med.tags = med.tags.map(t => t === oldName ? newName : t);
             });
