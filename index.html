@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home Medicine Tracker</title>
+    <!-- Tailwind CSS & FontAwesome for identical professional UI -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.25s ease-out;
+        }
+        .accordion-open .accordion-content {
+            max-height: 2000px;
+            transition: max-height 0.4s ease-in;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans min-h-screen">
+
+    <!-- Top Navigation Bar -->
+    <nav class="bg-gray-800 border-b border-gray-700 px-4 py-3 shadow-md sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-file-medical text-emerald-400 text-2xl"></i>
+                <h1 class="text-xl font-bold tracking-tight">MedCabinet <span class="text-xs text-gray-400 font-normal">v2.0</span></h1>
+            </div>
+            
+            <!-- Cloud Sync Controls -->
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <button id="authBtn" onclick="handleAuthClick()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-2 rounded font-semibold transition flex items-center gap-1">
+                    <i class="fa-brand fa-google"></i> Connect Drive
+                </button>
+                <button id="backupBtn" onclick="uploadToDrive()" disabled class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 py-2 rounded font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Backup
+                </button>
+                <button id="syncBtn" onclick="syncFromDrive()" disabled class="bg-purple-600 hover:bg-purple-500 text-white text-xs px-3 py-2 rounded font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1">
+                    <i class="fa-solid fa-rotate"></i> Sync
+                </button>
+                <span id="syncStatus" class="text-xs text-gray-400">Local Mode</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="max-w-4xl mx-auto p-4 space-y-6">
+
+        <!-- Search, Tag Filter, & Global Management Panel -->
+        <div class="bg-gray-800 p-4 rounded-xl border border-gray-700 shadow-lg space-y-3">
+            <div class="flex flex-col md:flex-row gap-3">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-3.5 text-gray-400"></i>
+                    <input type="text" id="searchInput" oninput="renderApp()" placeholder="Search by medicine name..." class="w-full bg-gray-900 border border-gray-700 rounded-lg pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500 text-white">
+                </div>
+                <div class="flex gap-2">
+                    <select id="tagFilter" onchange="renderApp()" class="bg-gray-900 border border-gray-700 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500 text-gray-300">
+                        <option value="">All Tags / Uses</option>
+                    </select>
+                    <button onclick="toggleTagModal(true)" class="bg-gray-700 hover:bg-gray-600 text-gray-200 px-3 py-2.5 rounded-lg text-sm font-medium transition flex items-center gap-1">
+                        <i class="fa-solid fa-tags"></i> Tags
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add New Drug Entry Form -->
+        <div class="bg-gray-800 p-5 rounded-xl border border-gray-700 shadow-lg">
+            <h2 class="text-md font-bold text-gray-200 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-plus-circle text-emerald-400"></i> Register New Medicine
+            </h2>
+            <form id="newMedForm" onsubmit="addMedicine(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div class="sm:col-span-5">
+                    <input type="text" id="medName" required placeholder="Name (e.g., Calpol for Kids)" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 text-white">
+                </div>
+                <div class="sm:col-span-3">
+                    <select id="medUnit" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 text-gray-300">
+                        <option value="bottle">Bottle(s)</option>
+                        <option value="box">Tablet Box(es)</option>
+                        <option value="tube">Tube(s)</option>
+                        <option value="spray">Spray(s)</option>
+                        <option value="pack">Pack(s)</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-4 flex flex-wrap gap-1 items-center bg-gray-900 border border-gray-700 rounded-lg p-1 max-h-[38px] overflow-y-auto" id="formTagContainer">
+                    <!-- Checkboxes generated dynamically -->
+                </div>
+                <div class="sm:col-span-12 flex justify-end mt-1">
+                    <button type="submit" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-5 py-2 rounded-lg text-sm transition">
+                        Add to System
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- SECTION 1: Active Home Inventory -->
+        <div class="space-y-3">
+            <h2 class="text-sm font-bold tracking-wider text-gray-400 uppercase px-1 flex items-center justify-between">
+                <span><i class="fa-solid fa-box-tissue mr-1"></i> Home Medicine Cabinet</span>
+                <span id="activeCount" class="text-xs bg-gray-800 text-gray-300 px-2 py-0.5 rounded-full">0 Types</span>
+            </h2>
+            <div id="activeContainer" class="space-y-2">
+                <!-- Injected via JavaScript -->
+            </div>
+        </div>
+
+        <!-- SECTION 2: Needs Replacement -->
+        <div class="space-y-3 pt-4 border-t border-gray-800">
+            <h2 class="text-sm font-bold tracking-wider text-red-400 uppercase px-1 flex items-center justify-between">
+                <span><i class="fa-solid fa-basket-shopping mr-1"></i> Needs Replacement / Shopping List</span>
+                <span id="replaceCount" class="text-xs bg-red-950/40 text-red-400 border border-red-900 px-2 py-0.5 rounded-full">0 Items</span>
+            </h2>
+            <div id="replaceContainer" class="bg-gray-800 rounded-xl border border-gray-700 divide-y divide-gray-700 shadow-md">
+                <!-- Injected via JavaScript -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- GLOBAL TAG MANAGEMENT MODAL -->
+    <div id="tagModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-gray-800 border border-gray-700 rounded-xl w-full max-w-md shadow-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-gray-700 pb-2">
+                <h3 class="text-lg font-bold text-gray-200"><i class="fa-solid fa-tags text-blue-400 mr-1"></i> Custom Tag System</h3>
+                <button onclick="toggleTagModal(false)" class="text-gray-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="createNewTag(event)" class="flex gap-2">
+                <input type="text" id="newTagName" required placeholder="New tag name (e.g., Antibiotics)" class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white text-sm px-4 py-1.5 rounded-lg font-medium transition">Add</button>
+            </form>
+            <div id="modalTagList" class="space-y-1 max-h-60 overflow-y-auto pr-1">
+                <!-- Tag entries rows injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CORE LOGIC SCRIPT -->
+    <script>
+        // Core Reactive State Object
+        let state = {
+            medicines: [],
+            replacementList: [],
+            tags: ["Adults", "Kids", "Infants", "Pain Relief", "Allergy", "First Aid"]
+        };
+
+        // UI Persistence
+        function loadState() {
+            const saved = localStorage.getItem('med_tracker_state');
+            if (saved) {
+                try { state = JSON.parse(saved); } catch(e) { console.error("State parse error", e); }
+            }
+            // Sync UI Forms
+            renderTagSelections();
+            renderApp();
+        }
+
+        function saveState() {
+            localStorage.setItem('med_tracker_state', JSON.stringify(state));
+        }
+
+        // Date Safety Alert Level Calculations
+        function getExpiryAlert(dateStr) {
+            if (!dateStr) return { color: 'text-gray-400', bg: 'bg-gray-900', border: 'border-gray-700', label: 'No Date' };
+            const expiry = new Date(dateStr);
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            
+            const diffTime = expiry - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                return { color: 'text-red-400', bg: 'bg-red-950/30', border: 'border-red-900/60', label: 'EXPIRED' };
+            } else if (diffDays <= 30) {
+                return { color: 'text-amber-400', bg: 'bg-amber-950/30', border: 'border-amber-900/60', label: `Expires in ${diffDays}d` };
+            } else {
+                return { color: 'text-emerald-400', bg: 'bg-emerald-950/20', border: 'border-emerald-900/40', label: `Safe (${diffDays}d left)` };
+            }
+        }
+
+        // Core Rendering Engine
+        function renderApp() {
+            const searchQ = document.getElementById('searchInput').value.toLowerCase();
+            const filterTag = document.getElementById('tagFilter').value;
+            
+            const activeContainer = document.getElementById('activeContainer');
+            const replaceContainer = document.getElementById('replaceContainer');
+            
+            activeContainer.innerHTML = '';
+            replaceContainer.innerHTML = '';
+
+            let visibleActiveCount = 0;
+
+            // 1. Render Active Cabinet
+            state.medicines.forEach((med, medIdx) => {
+                // Filters match checks
+                const matchesSearch = med.name.toLowerCase().includes(searchQ);
+                const matchesTag = !filterTag || med.tags.includes(filterTag);
+                
+                if (!matchesSearch || !matchesTag) return;
+                visibleActiveCount++;
+
+                // Step 3: Smart FIFO sort batches internally by expiration date
+                const sortedBatches = [...med.batches].sort((a, b) => {
+                    if (!a.expiry) return 1;
+                    if (!b.expiry) return -1;
+                    return new Date(a.expiry) - new Date(b.expiry);
+                });
+
+                // Step 4: Aggregate batch totals for parent row display badge
+                const totalUnits = med.batches.length;
+                const unitLabel = totalUnits === 1 ? med.unit : `${med.unit}s`;
+
+                // Unique DOM nodes identification
+                const cardId = `med-card-${medIdx}`;
+                
+                const medCard = document.createElement('div');
+                medCard.className = "bg-gray-800 border border-gray-700 rounded-xl overflow-hidden shadow-md transition-all duration-200";
+                medCard.id = cardId;
+
+                // Parent Header block assembly
+                let headerHtml = `
+                    <div onclick="toggleAccordion('${cardId}')" class="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-750/50 select-none">
+                        <div class="flex items-center gap-3">
+                            <div class="text-gray-400 transition-transform duration-200 arrow-icon"><i class="fa-solid fa-chevron-right text-xs"></i></div>
+                            <div>
+                                <h3 class="font-semibold text-gray-100 text-sm sm:text-base">${med.name}</h3>
+                                <div class="text-xs text-gray-400 flex items-center gap-2 mt-0.5">
+                                    <span class="bg-gray-700/60 px-2 py-0.5 rounded-md font-medium text-emerald-400">${totalUnits} ${unitLabel}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2" onclick="event.stopPropagation()">
+                            <button onclick="moveToReplacement('${medIdx}')" title="Flag whole drug for replacement" class="text-gray-400 hover:text-amber-400 p-1.5 transition text-sm"><i class="fa-solid fa-basket-shopping"></i></button>
+                            <button onclick="deleteEntireMedicine(${medIdx})" title="Purge entry" class="text-gray-400 hover:text-red-400 p-1.5 transition text-sm"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                `;
+
+                // Accordion Drawer Content Block assembly
+                let contentHtml = `<div class="accordion-content bg-gray-900/40 border-t border-gray-750/60 px-4 pb-4">`;
+                
+                // Active Tags Block (Hidden on main header row to keep it sleek)
+                if(med.tags && med.tags.length > 0) {
+                    contentHtml += `<div class="flex flex-wrap gap-1 py-3 border-b border-gray-800">`;
+                    med.tags.forEach(t => {
+                        contentHtml += `<span class="bg-gray-800 text-gray-400 border border-gray-700 text-[11px] px-2 py-0.5 rounded-full"><i class="fa-solid fa-tag text-[9px] mr-1 text-gray-500"></i>${t}</span>`;
+                    });
+                    contentHtml += `</div>`;
+                }
+
+                // Injecting Individual Bottles/Boxes rows
+                contentHtml += `<div class="space-y-2 mt-3">`;
+                if (sortedBatches.length === 0) {
+                    contentHtml += `<p class="text-xs text-gray-500 italic py-2 text-center">No batches registered. Add an instance below.</p>`;
+                } else {
+                    sortedBatches.forEach((batch) => {
+                        const alert = getExpiryAlert(batch.expiry);
+                        contentHtml += `
+                            <div class="p-3 bg-gray-800/80 border border-gray-700/60 rounded-lg flex flex-col gap-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-semibold ${alert.bg} ${alert.color} border ${alert.border} px-2.5 py-1 rounded">
+                                            EXP: ${batch.expiry ? batch.expiry : 'Not set'} (${alert.label})
+                                        </span>
+                                        <label class="flex items-center gap-1.5 text-xs text-gray-300 cursor-pointer select-none bg-gray-900/50 px-2 py-1 rounded border border-gray-700/40">
+                                            <input type="checkbox" ${batch.opened ? 'checked' : ''} onchange="toggleBatchOpened('${med.name}', '${batch.id}', this.checked)" class="accent-emerald-500 rounded">
+                                            Opened
+                                        </label>
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <button onclick="moveBatchToReplacement('${med.name}', '${batch.id}')" title="Move instance to checklist" class="text-xs text-gray-400 hover:text-amber-400 bg-gray-900/50 px-2 py-1 rounded border border-gray-700/40 transition flex items-center gap-1">
+                                            <i class="fa-solid fa-arrow-right-to-bracket text-[10px]"></i> Replace
+                                        </button>
+                                        <button onclick="deleteBatchInstance('${med.name}', '${batch.id}')" class="text-gray-500 hover:text-red-400 p-1 transition"><i class="fa-solid fa-trash text-xs"></i></button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <input type="text" value="${batch.notes || ''}" onchange="updateBatchNotes('${med.name}', '${batch.id}', this.value)" placeholder="Add usage or opening notes..." class="w-full bg-gray-900/90 border border-gray-700/80 rounded px-2.5 py-1 text-xs text-gray-200 focus:outline-none focus:border-emerald-500">
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                contentHtml += `</div>`;
+
+                // Add Sub-batch Quick Inline Form
+                contentHtml += `
+                    <form onsubmit="addBatchInstance(event, ${medIdx})" class="mt-4 pt-3 border-t border-gray-800 flex flex-wrap gap-2 items-center">
+                        <span class="text-xs font-bold text-gray-400"><i class="fa-solid fa-plus text-[10px] mr-0.5"></i> Stock Unit:</span>
+                        <input type="date" required class="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-emerald-500">
+                        <label class="flex items-center gap-1 text-xs text-gray-400 cursor-pointer">
+                            <input type="checkbox" class="accent-emerald-500 rounded"> Opened
+                        </label>
+                        <input type="text" placeholder="Instance specific notes..." class="flex-1 min-w-[140px] bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-emerald-500">
+                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 py-1.5 rounded font-medium transition">Insert</button>
+                    </form>
+                `;
+
+                contentHtml += `</div>`;
+                medCard.innerHTML = headerHtml + contentHtml;
+                activeContainer.appendChild(medCard);
+            });
+
+            document.getElementById('activeCount').innerText = `${visibleActiveCount} Types`;
+
+            // 2. Render Shopping List / Replacements Block
+            if(state.replacementList.length === 0) {
+                replaceContainer.innerHTML = `<div class="p-4 text-center text-sm text-gray-500 italic">Everything is fully stocked! No items need tracking for replacement.</div>`;
+            } else {
+                state.replacementList.forEach((item, index) => {
+                    const row = document.createElement('div');
+                    row.className = "p-3.5 flex items-center justify-between hover:bg-gray-750/30 transition";
+                    row.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid fa-circle-exclamation text-amber-500 text-sm"></i>
+                            <div>
+                                <span class="font-medium text-gray-200">${item.name}</span>
+                                <span class="text-xs block text-gray-500">${item.notes || 'Flagged for re-purchase'}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="resolveReplacement(${index}, true)" title="Re-stock back into cabinet" class="bg-emerald-950 text-emerald-400 hover:bg-emerald-900 border border-emerald-800 px-2.5 py-1 rounded text-xs font-semibold transition flex items-center gap-1">
+                                <i class="fa-solid fa-check"></i> Restocked
+                            </button>
+                            <button onclick="resolveReplacement(${index}, false)" title="Delete from list" class="text-gray-500 hover:text-red-400 p-1.5 transition"><i class="fa-solid fa-trash-can text-sm"></i></button>
+                        </div>
+                    `;
+                    replaceContainer.appendChild(row);
+                });
+            }
+            document.getElementById('replaceCount').innerText = `${state.replacementList.length} Items`;
+        }
+
+        // Accordion Animation Driver
+        function toggleAccordion(id) {
+            const el = document.getElementById(id);
+            const arrow = el.querySelector('.arrow-icon');
+            if (el.classList.contains('accordion-open')) {
+                el.classList.remove('accordion-open');
+                arrow.style.transform = 'rotate(0deg)';
+            } else {
+                el.classList.add('accordion-open');
+                arrow.style.transform = 'rotate(90deg)';
+            }
+        }
+
+        // Mutation Actions: Registration
+        function addMedicine(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('medName');
+            const unitSelect = document.getElementById('medUnit');
+            
+            // Gather selected tags from container checkboxes
+            const checkedTags = [];
+            document.querySelectorAll('#formTagContainer input:checked').forEach(cb => {
+                checkedTags.push(cb.value);
+            });
+
+            const newMed = {
+                name: nameInput.value.trim(),
+                unit: unitSelect.value,
+                tags: checkedTags,
+                batches: []
+            };
+
+            state.medicines.push(newMed);
+            saveState();
+            
+            // Reset inputs cleanly
+            nameInput.value = '';
+            document.querySelectorAll('#formTagContainer input:checked').forEach(cb => cb.checked = false);
+            
+            renderApp();
+        }
+
+        function addBatchInstance(e, medIdx) {
+            e.preventDefault();
+            const form = e.target;
+            const dateInput = form.elements[0].value;
+            const openedInput = form.elements[1].checked;
+            let notesInput = form.elements[2].value.trim();
+
+            // Idea 2 Implementation: log initialization time if pre-opened
+            if (openedInput && !notesInput.includes("Opened on:")) {
+                const timestamp = new Date().toLocaleDateString();
+                notesInput = notesInput ? `${notesInput} (Opened on: ${timestamp})` : `Opened on: ${timestamp}`;
+            }
+
+            const newBatch = {
+                id: 'b-' + Date.now() + '-' + Math.floor(Math.random()*1000),
+                expiry: dateInput,
+                opened: openedInput,
+                notes: notesInput
+            };
+
+            state.medicines[medIdx].batches.push(newBatch);
+            saveState();
+            form.reset();
+            renderApp();
+            
+            // Keep accordion frame expanded post-insertion
+            document.getElementById(`med-card-${medIdx}`).classList.add('accordion-open');
+            document.getElementById(`med-card-${medIdx}`).querySelector('.arrow-icon').style.transform = 'rotate(90deg)';
+        }
+
+        // Mutation Actions: Updates
+        function toggleBatchOpened(medName, batchId, isChecked) {
+            const med = state.medicines.find(m => m.name === medName);
+            if (!med) return;
+            const batch = med.batches.find(b => b.id === batchId);
+            if (!batch) return;
+
+            batch.opened = isChecked;
+
+            // Idea 2 Implementation: Automate dynamic timestamp insertion when clicking open
+            if (isChecked && !batch.notes.includes("Opened on:")) {
+                const timestamp = new Date().toLocaleDateString();
+                batch.notes = batch.notes ? `${batch.notes} (Opened on: ${timestamp})` : `Opened on: ${timestamp}`;
+            }
+            
+            saveState();
+            renderApp();
+        }
+
+        function updateBatchNotes(medName, batchId, newText) {
+            const med = state.medicines.find(m => m.name === medName);
+            if (!med) return;
+            const batch = med.batches.find(b => b.id === batchId);
+            if (batch) {
+                batch.notes = newText.trim();
+                saveState();
+            }
+        }
+
+        // Mutation Actions: Transitions to Replacements Container
+        function moveToReplacement(medIdx) {
+            const med = state.medicines[medIdx];
+            state.replacementList.push({
+                name: med.name,
+                notes: `All units flagged for standard inventory re-stock.`
+            });
+            saveState();
+            renderApp();
+        }
+
+        function moveBatchToReplacement(medName, batchId) {
+            const med = state.medicines.find(m => m.name === medName);
+            if (!med) return;
+            const batchIdx = med.batches.findIndex(b => b.id === batchId);
+            if (batchIdx === -1) return;
+            
+            const [batch] = med.batches.splice(batchIdx, 1);
+            
+            state.replacementList.push({
+                name: med.name,
+                notes: `Batch instance (Had Expiry: ${batch.expiry || 'N/A'}) depleted or flagged for swap.`
+            });
+
+            saveState();
+            renderApp();
+        }
+
+        function resolveReplacement(index, restockBack) {
+            const item = state.replacementList[index];
+            if (restockBack) {
+                let existingMed = state.medicines.find(m => m.name.toLowerCase() === item.name.toLowerCase());
+                
+                if (!existingMed) {
+                    existingMed = { name: item.name, unit: 'bottle', tags: [], batches: [] };
+                    state.medicines.push(existingMed);
+                }
+                
+                // Creates an un-dated fresh slot for incoming batch configurations
+                existingMed.batches.push({
+                    id: 'b-' + Date.now(),
+                    expiry: '',
+                    opened: false,
+                    notes: 'Newly restocked unit'
+                });
+            }
+            state.replacementList.splice(index, 1);
+            saveState();
+            renderApp();
+        }
+
+        // Mutation Actions: Purging/Deletions
+        function deleteEntireMedicine(idx) {
+            if (confirm(`Are you sure you want to completely erase "${state.medicines[idx].name}" and all its historical batch entries?`)) {
+                state.medicines.splice(idx, 1);
+                saveState();
+                renderApp();
+            }
+        }
+
+        function deleteBatchInstance(medName, batchId) {
+            const med = state.medicines.find(m => m.name === medName);
+            if (!med) return;
+            med.batches = med.batches.filter(b => b.id !== batchId);
+            saveState();
+            renderApp();
+        }
+
+        // Idea 5 Custom Tag Configuration Controllers
+        function renderTagSelections() {
+            const filterSelect = document.getElementById('tagFilter');
+            const formContainer = document.getElementById('formTagContainer');
+            
+            // Retain absolute base "All" state
+            filterSelect.innerHTML = '<option value="">All Tags / Uses</option>';
+            formContainer.innerHTML = '';
+
+            state.tags.forEach(tag => {
+                // Populate Dropdown Search Filter
+                const opt = document.createElement('option');
+                opt.value = tag;
+                opt.innerText = tag;
+                filterSelect.appendChild(opt);
+
+                // Populate Form Registration Grid
+                const label = document.createElement('label');
+                label.className = "flex items-center gap-1 bg-gray-800 text-xs px-2 py-0.5 rounded text-gray-300 border border-gray-700 cursor-pointer whitespace-nowrap";
+                label.innerHTML = `<input type="checkbox" value="${tag}" class="accent-emerald-500 rounded text-[10px]"> ${tag}`;
+                formContainer.appendChild(label);
+            });
+        }
+
+        function toggleTagModal(show) {
+            const modal = document.getElementById('tagModal');
+            modal.classList.toggle('hidden', !show);
+            if (show) {
+                const list = document.getElementById('modalTagList');
+                list.innerHTML = '';
+                state.tags.forEach((tag, index) => {
+                    const row = document.createElement('div');
+                    row.className = "flex items-center justify-between bg-gray-900 px-3 py-1.5 rounded border border-gray-700 text-sm";
+                    row.innerHTML = `
+                        <span>${tag}</span>
+                        <button onclick="deleteGlobalTag(${index})" class="text-gray-500 hover:text-red-400 transition"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                    `;
+                    list.appendChild(row);
+                });
+            }
+        }
+
+        function createNewTag(e) {
+            e.preventDefault();
+            const input = document.getElementById('newTagName');
+            const name = input.value.trim();
+            if (name && !state.tags.includes(name)) {
+                state.tags.push(name);
+                saveState();
+                renderTagSelections();
+                toggleTagModal(true); // refresh view
+                input.value = '';
+            }
+        }
+
+        function deleteGlobalTag(index) {
+            const tagToRemove = state.tags[index];
+            state.tags.splice(index, 1);
+            
+            // Clean scrub any historical instances carrying the dead tag
+            state.medicines.forEach(med => {
+                med.tags = med.tags.filter(t => t !== tagToRemove);
+            });
+
+            saveState();
+            renderTagSelections();
+            toggleTagModal(true);
+            renderApp();
+        }
+
+        // ==========================================
+        //  GOOGLE DRIVE SYNC ENGINE ARCHITECTURE
+        // ==========================================
+        // Copy-paste target for your verified API credentials setup.
+        const CLIENT_ID = 'YOUR_GOOGLE_DRIVE_CLIENT_ID_HERE';
+        const API_KEY = 'YOUR_GOOGLE_DRIVE_API_KEY_HERE';
+        const DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/drive/v3/rest';
+        const SCOPES = 'https://www.googleapis.com/auth/drive.appdata';
+
+        let tokenClient;
+        let gapiInited = false;
+        let gapiToken = null;
+
+        // Script loading hooks
+        function initGapi() {
+            gapi.load('client', async () => {
+                await gapi.client.init({ apiKey: API_KEY, discoveryDocs: [DISCOVERY_DOC] });
+                gapiInited = true;
+                checkButtons();
+            });
+        }
+
+        function initGis() {
+            tokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: CLIENT_ID,
+                scope: SCOPES,
+                callback: (resp) => {
+                    if (resp.error !== undefined) throw (resp);
+                    gapiToken = resp;
+                    document.getElementById('authBtn').innerText = "Drive Connected";
+                    document.getElementById('syncStatus').innerText = "Cloud Synced";
+                    checkButtons();
+                },
+            });
+        }
+
+        function checkButtons() {
+            if (gapiInited && tokenClient) {
+                document.getElementById('backupBtn').disabled = !gapiToken;
+                document.getElementById('syncBtn').disabled = !gapiToken;
+            }
+        }
+
+        function handleAuthClick() {
+            tokenClient.requestAccessToken({ prompt: 'consent' });
+        }
+
+        // Cloud Transaction Upload logic
+        async function uploadToDrive() {
+            try {
+                document.getElementById('syncStatus').innerText = "Uploading...";
+                // Search for existing file configurations
+                const response = await gapi.client.drive.files.list({
+                    q: "name='med_cabinet_backup.json' and spaces='appDataFolder'",
+                    fields: 'files(id)',
+                    spaces: 'appDataFolder'
+                });
+                
+                const files = response.result.files;
+                const boundary = 'foo_bar_baz';
+                const delimiter = `\r\n--${boundary}\r\n`;
+                const close_delim = `\r\n--${boundary}--`;
+                const metadata = { 'name': 'med_cabinet_backup.json', 'parents': ['appDataFolder'] };
+                const media = JSON.stringify(state);
+
+                let multipartRequestBody =
+                    delimiter +
+                    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+                    JSON.stringify(metadata) +
+                    delimiter +
+                    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+                    media +
+                    close_delim;
+
+                if (files.length > 0) {
+                    // Update current file configuration patch execution
+                    const fileId = files[0].id;
+                    await gapi.client.request({
+                        'path': `/upload/drive/v3/files/${fileId}`,
+                        'method': 'PATCH',
+                        'params': { 'uploadType': 'multipart' },
+                        'headers': { 'Content-Type': `multipart/related; boundary=${boundary}` },
+                        'body': multipartRequestBody
+                    });
+                } else {
+                    // Creation transaction script
+                    await gapi.client.request({
+                        'path': '/upload/drive/v3/files',
+                        'method': 'POST',
+                        'params': { 'uploadType': 'multipart' },
+                        'headers': { 'Content-Type': `multipart/related; boundary=${boundary}` },
+                        'body': multipartRequestBody
+                    });
+                }
+                document.getElementById('syncStatus').innerText = "Backup complete!";
+            } catch (err) {
+                document.getElementById('syncStatus').innerText = "Upload Failed";
+                console.error(err);
+            }
+        }
+
+        // Cloud Transaction Import logic
+        async function syncFromDrive() {
+            try {
+                document.getElementById('syncStatus').innerText = "Downloading...";
+                const response = await gapi.client.drive.files.list({
+                    q: "name='med_cabinet_backup.json' and spaces='appDataFolder'",
+                    fields: 'files(id)',
+                    spaces: 'appDataFolder'
+                });
+                const files = response.result.files;
+                if (files.length === 0) {
+                    alert("No backup found on Drive appData folder registry.");
+                    document.getElementById('syncStatus').innerText = "No Cloud Data";
+                    return;
+                }
+                
+                const fileId = files[0].id;
+                const fileData = await gapi.client.drive.files.get({ fileId: fileId, alt: 'media' });
+                
+                if (fileData.result) {
+                    state = fileData.result;
+                    saveState();
+                    renderTagSelections();
+                    renderApp();
+                    document.getElementById('syncStatus').innerText = "Sync Complete!";
+                }
+            } catch (err) {
+                document.getElementById('syncStatus').innerText = "Sync Failed";
+                console.error(err);
+            }
+        }
+
+        // Runtime Boot Routine
+        window.addEventListener('DOMContentLoaded', loadState);
+    </script>
+
+    <!-- Async API library injections for ecosystem binding -->
+    <script async defer src="https://apis.google.com/js/api.js" onload="initGapi()"></script>
+    <script async defer src="https://accounts.google.com/gsi/client" onload="initGis()"></script>
+</body>
+</html>
