@@ -669,7 +669,8 @@
         }
 
         function handleAuthClick() {
-            tokenClient.requestAccessToken({ prompt: 'consent' });
+            // Forces Google to re-evaluate scopes and display the permission checkboxes
+            tokenClient.requestAccessToken({ prompt: 'select_account consent' });
         }
 
         async function uploadToDrive() {
