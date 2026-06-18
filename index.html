@@ -24,7 +24,7 @@
         <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
             <div class="flex items-center gap-2">
                 <i class="fa-solid fa-file-medical text-emerald-400 text-2xl"></i>
-                <h1 class="text-xl font-bold tracking-tight">HMT <span class="text-xs text-gray-400 font-normal">v2.0</span></h1>
+                <h1 class="text-xl font-bold tracking-tight">HMT <span class="text-xs text-gray-400 font-normal">v3.0</span></h1>
             </div>
             
             <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
@@ -163,12 +163,13 @@
             tags: ["Adults", "Kids", "Infants", "Pain Relief", "Allergy", "First Aid"]
         };
 
-        // UI Persistence Strategy: Local Cache is bypassed if cloud syncing sequence takes over.
+        // UI Persistence Strategy: Strict "Always Boot Empty" on fresh launch
         function loadState() {
-            const saved = localStorage.getItem('med_tracker_state');
-            if (saved) {
-                try { state = JSON.parse(saved); } catch(e) { console.error("State parse error", e); }
-            }
+            state = {
+                medicines: [],
+                replacementList: [],
+                tags: ["Adults", "Kids", "Infants", "Pain Relief", "Allergy", "First Aid"]
+            };
             renderTagSelections();
             renderApp();
         }
@@ -650,7 +651,7 @@
                     document.getElementById('authBtn').innerText = "Drive Connected";
                     document.getElementById('syncStatus').innerText = "Cloud Active";
                     
-                    // Boot Empty Strategy: Wipe local storage cache once cloud authorization confirms runtime start
+                    // Boot Empty Strategy: Always wipe state on initialization token confirmation
                     state = { medicines: [], replacementList: [], tags: state.tags };
                     localStorage.removeItem('med_tracker_state');
                     renderApp();
@@ -672,15 +673,20 @@
         }
 
         async function uploadToDrive() {
+            if (!gapiToken || !gapiToken.access_token) {
+                alert("Please connect to Drive first.");
+                return;
+            }
             try {
                 document.getElementById('syncStatus').innerText = "Uploading...";
-                const response = await gapi.client.drive.files.list({
-                    q: "name='hmt_database.json' and spaces='appDataFolder'",
-                    fields: 'files(id)',
-                    spaces: 'appDataFolder'
-                });
                 
-                const files = response.result.files;
+                const listUrl = "https://www.googleapis.com/drive/v3/files?q=name='hmt_database.json'+and+spaces='appDataFolder'&spaces=appDataFolder&fields=files(id)";
+                const listResponse = await fetch(listUrl, {
+                    headers: { 'Authorization': `Bearer ${gapiToken.access_token}` }
+                });
+                const listData = await listResponse.json();
+                const files = listData.files || [];
+                
                 const boundary = 'foo_bar_baz';
                 const delimiter = `\r\n--${boundary}\r\n`;
                 const close_delim = `\r\n--${boundary}--`;
@@ -696,59 +702,70 @@
                     media +
                     close_delim;
 
+                let url = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+                let method = 'POST';
+
                 if (files.length > 0) {
                     const fileId = files[0].id;
-                    await gapi.client.request({
-                        'path': `/upload/drive/v3/files/${fileId}`,
-                        'method': 'PATCH',
-                        'params': { 'uploadType': 'multipart' },
-                        'headers': { 'Content-Type': `multipart/related; boundary=${boundary}` },
-                        'body': multipartRequestBody
-                    });
-                } else {
-                    await gapi.client.request({
-                        'path': '/upload/drive/v3/files',
-                        'method': 'POST',
-                        'params': { 'uploadType': 'multipart' },
-                        'headers': { 'Content-Type': `multipart/related; boundary=${boundary}` },
-                        'body': multipartRequestBody
-                    });
+                    url = `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`;
+                    method = 'PATCH';
                 }
+
+                const uploadResponse = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Authorization': `Bearer ${gapiToken.access_token}`,
+                        'Content-Type': `multipart/related; boundary=${boundary}`
+                    },
+                    body: multipartRequestBody
+                });
+
+                if (!uploadResponse.ok) throw new Error(`Upload failed status: ${uploadResponse.status}`);
+
                 document.getElementById('syncStatus').innerText = "Saved to Cloud!";
             } catch (err) {
                 document.getElementById('syncStatus').innerText = "Upload Failed";
-                console.error(err);
+                console.error("Backup Exception Details:", err);
             }
         }
 
         async function syncFromDrive() {
+            if (!gapiToken || !gapiToken.access_token) {
+                alert("Please connect to Drive first.");
+                return;
+            }
             try {
                 document.getElementById('syncStatus').innerText = "Downloading...";
-                const response = await gapi.client.drive.files.list({
-                    q: "name='hmt_database.json' and spaces='appDataFolder'",
-                    fields: 'files(id)',
-                    spaces: 'appDataFolder'
+                
+                const listUrl = "https://www.googleapis.com/drive/v3/files?q=name='hmt_database.json'+and+spaces='appDataFolder'&spaces=appDataFolder&fields=files(id)";
+                const listResponse = await fetch(listUrl, {
+                    headers: { 'Authorization': `Bearer ${gapiToken.access_token}` }
                 });
-                const files = response.result.files;
+                const listData = await listResponse.json();
+                const files = listData.files || [];
+
                 if (files.length === 0) {
-                    alert("No historical hmt_database.json file found inside Google Drive sandbox folder.");
                     document.getElementById('syncStatus').innerText = "No Cloud Data";
+                    alert("No historical database file found inside Google Drive sandbox. Try clicking 'Backup' first to create it.");
                     return;
                 }
                 
                 const fileId = files[0].id;
-                const fileData = await gapi.client.drive.files.get({ fileId: fileId, alt: 'media' });
+                const fileUrl = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`;
+                const fileResponse = await fetch(fileUrl, {
+                    headers: { 'Authorization': `Bearer ${gapiToken.access_token}` }
+                });
                 
-                if (fileData.result) {
-                    state = fileData.result;
-                    saveState();
-                    renderTagSelections();
-                    renderApp();
-                    document.getElementById('syncStatus').innerText = "Sync Complete!";
-                }
+                if (!fileResponse.ok) throw new Error(`Download failed status: ${fileResponse.status}`);
+                
+                state = await fileResponse.json();
+                saveState();
+                renderTagSelections();
+                renderApp();
+                document.getElementById('syncStatus').innerText = "Sync Complete!";
             } catch (err) {
                 document.getElementById('syncStatus').innerText = "Sync Failed";
-                console.error(err);
+                console.error("Sync Exception Details:", err);
             }
         }
 
