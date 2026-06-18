@@ -24,7 +24,7 @@
         <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
             <div class="flex items-center gap-2">
                 <i class="fa-solid fa-file-medical text-emerald-400 text-2xl"></i>
-                <h1 class="text-xl font-bold tracking-tight">HMT <span class="text-xs text-gray-400 font-normal">v3.1</span></h1>
+                <h1 class="text-xl font-bold tracking-tight">HMT <span class="text-xs text-gray-400 font-normal">v3.2</span></h1>
             </div>
             
             <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
@@ -55,7 +55,7 @@
                         <option value="">All Tags / Uses</option>
                     </select>
                     <button onclick="toggleTagModal(true)" class="bg-gray-700 hover:bg-gray-600 text-gray-200 px-3 py-2.5 rounded-lg text-sm font-medium transition flex items-center gap-1">
-                        <i class="fa-solid fa-tags"></i> Tags
+                        <i class="fa-solid fa-sliders"></i> Configuration
                     </button>
                 </div>
             </div>
@@ -71,12 +71,7 @@
                 </div>
                 <div class="sm:col-span-3">
                     <select id="medUnit" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 text-gray-300">
-                        <option value="bottle">Bottle(s)</option>
-                        <option value="box">Tablet Box(es)</option>
-                        <option value="tube">Tube(s)</option>
-                        <option value="spray">Spray(s)</option>
-                        <option value="pack">Pack(s)</option>
-                    </select>
+                        </select>
                 </div>
                 <div class="sm:col-span-4 flex flex-wrap gap-1 items-center bg-gray-900 border border-gray-700 rounded-lg p-1 max-h-[38px] overflow-y-auto" id="formTagContainer">
                     </div>
@@ -129,11 +124,6 @@
                             <li><span class="text-red-400 font-semibold">Red:</span> Expired state confirmed. Critical visual label notification.</li>
                         </ul>
                     </div>
-                    <hr class="border-gray-800">
-                    <div>
-                        <h4 class="font-bold text-gray-200 flex items-center gap-1.5"><i class="fa-solid fa-business-time text-emerald-400 text-xs"></i> Opened Log Timestamp Automation</h4>
-                        <p class="mt-1 text-xs text-gray-400">Toggling a batch variant to "Opened" appends a permanent calendar stamp directly into the notes array. This feature accommodates medication logic where a package's structural integrity safely degrades after exposure to air regardless of original factory printing labels.</p>
-                    </div>
                 </div>
             </div>
         </div>
@@ -141,17 +131,31 @@
     </main>
 
     <div id="tagModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-gray-800 border border-gray-700 rounded-xl w-full max-w-md shadow-2xl p-5 space-y-4">
+        <div class="bg-gray-800 border border-gray-700 rounded-xl w-full max-w-lg shadow-2xl p-5 space-y-5">
             <div class="flex items-center justify-between border-b border-gray-700 pb-2">
-                <h3 class="text-lg font-bold text-gray-200"><i class="fa-solid fa-tags text-blue-400 mr-1"></i> Tag System</h3>
+                <h3 class="text-lg font-bold text-gray-200"><i class="fa-solid fa-sliders text-blue-400 mr-1"></i> System Configuration</h3>
                 <button onclick="toggleTagModal(false)" class="text-gray-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <form onsubmit="createNewTag(event)" class="flex gap-2">
-                <input type="text" id="newTagName" required placeholder="New tag name (e.g., Antibiotics)" class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500">
-                <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white text-sm px-4 py-1.5 rounded-lg font-medium transition">Add</button>
-            </form>
-            <div id="modalTagList" class="space-y-1 max-h-60 overflow-y-auto pr-1">
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400 border-b border-gray-700 pb-1">Manage Classifications</h4>
+                    <form onsubmit="createNewTag(event)" class="flex gap-2">
+                        <input type="text" id="newTagName" required placeholder="New tag name..." class="flex-1 bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-blue-500">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-2.5 py-1 rounded font-medium transition">Add</button>
+                    </form>
+                    <div id="modalTagList" class="space-y-1 max-h-48 overflow-y-auto pr-1"></div>
                 </div>
+
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400 border-b border-gray-700 pb-1">Manage Unit Types</h4>
+                    <form onsubmit="createNewUnitType(event)" class="flex gap-2">
+                        <input type="text" id="newUnitName" required placeholder="New form (e.g. Suppository)..." class="flex-1 bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-blue-500">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-2.5 py-1 rounded font-medium transition">Add</button>
+                    </form>
+                    <div id="modalUnitList" class="space-y-1 max-h-48 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -160,7 +164,8 @@
         let state = {
             medicines: [],
             replacementList: [],
-            tags: ["Adults", "Kids", "Infants", "Pain Relief", "Allergy", "First Aid"]
+            tags: ["Adults", "Kids", "Infants", "Pain Relief", "Allergy", "First Aid"],
+            units: ["bottle", "tablet box", "suppository", "nebulizer solution"]
         };
 
         // UI Persistence Strategy: Strict "Always Boot Empty" on fresh launch
@@ -168,7 +173,8 @@
             state = {
                 medicines: [],
                 replacementList: [],
-                tags: ["Adults", "Kids", "Infants", "Pain Relief", "Allergy", "First Aid"]
+                tags: ["Adults", "Kids", "Infants", "Pain Relief", "Allergy", "First Aid"],
+                units: ["bottle", "tablet box", "suppository", "nebulizer solution"]
             };
             renderTagSelections();
             renderApp();
@@ -176,6 +182,14 @@
 
         function saveState() {
             localStorage.setItem('med_tracker_state', JSON.stringify(state));
+        }
+
+        // Helper to format structural dates down to visual MM/YYYY tokens
+        function formatVisualDate(dateStr) {
+            if(!dateStr) return 'Not set';
+            const parts = dateStr.split('-');
+            if(parts.length < 2) return dateStr;
+            return `${parts[1]}/${parts[0]}`; // Returns MM/YYYY
         }
 
         // Date Safety Alert Level Calculations
@@ -267,12 +281,14 @@
                 } else {
                     sortedBatches.forEach((batch) => {
                         const alert = getExpiryAlert(batch.expiry);
+                        const visualExp = formatVisualDate(batch.expiry);
+                        
                         contentHtml += `
                             <div class="p-3 bg-gray-800/80 border border-gray-700/60 rounded-lg flex flex-col gap-2">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex items-center gap-2 flex-wrap">
                                         <span class="text-xs font-semibold ${alert.bg} ${alert.color} border ${alert.border} px-2.5 py-1 rounded">
-                                            EXP: ${batch.expiry ? batch.expiry : 'Not set'} (${alert.label})
+                                            EXP: ${visualExp} (${alert.label})
                                         </span>
                                         <label class="flex items-center gap-1.5 text-xs text-gray-300 cursor-pointer select-none bg-gray-900/50 px-2 py-1 rounded border border-gray-700/40">
                                             <input type="checkbox" ${batch.opened ? 'checked' : ''} onchange="toggleBatchOpened('${med.name}', '${batch.id}', this.checked)" class="accent-emerald-500 rounded">
@@ -286,6 +302,18 @@
                                         <button onclick="deleteBatchInstance('${med.name}', '${batch.id}')" class="text-gray-500 hover:text-red-400 p-1 transition"><i class="fa-solid fa-trash text-xs"></i></button>
                                     </div>
                                 </div>
+                                
+                                <div class="grid grid-cols-2 gap-2 bg-gray-900/40 p-2 rounded border border-gray-750/30">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[11px] text-gray-400 whitespace-nowrap">Initial Qty:</span>
+                                        <input type="number" step="any" min="0" value="${batch.initialQty || ''}" onchange="updateBatchQuantity('${med.name}', '${batch.id}', 'initialQty', this.value)" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-0.5 text-xs text-white focus:outline-none focus:border-blue-500">
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[11px] text-gray-400 whitespace-nowrap">Remaining:</span>
+                                        <input type="number" step="any" min="0" value="${batch.currentQty || ''}" onchange="updateBatchQuantity('${med.name}', '${batch.id}', 'currentQty', this.value)" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-0.5 text-xs text-white focus:outline-none focus:border-blue-500">
+                                    </div>
+                                </div>
+
                                 <div>
                                     <input type="text" value="${batch.notes || ''}" onchange="updateBatchNotes('${med.name}', '${batch.id}', this.value)" placeholder="Add usage or opening notes..." class="w-full bg-gray-900/90 border border-gray-700/80 rounded px-2.5 py-1 text-xs text-gray-200 focus:outline-none focus:border-emerald-500">
                                 </div>
@@ -296,13 +324,16 @@
                 contentHtml += `</div>`;
 
                 contentHtml += `
-                    <form onsubmit="addBatchInstance(event, ${medIdx})" class="mt-4 pt-3 border-t border-gray-800 flex flex-wrap gap-2 items-center">
-                        <span class="text-xs font-bold text-gray-400"><i class="fa-solid fa-plus text-[10px] mr-0.5"></i> Stock Unit:</span>
-                        <input type="date" required class="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-emerald-500">
+                    <form onsubmit="addBatchInstance(event, ${medIdx})" class="mt-4 pt-3 border-t border-gray-800 flex flex-wrap gap-3 items-center">
+                        <div class="flex items-center gap-1 text-xs font-bold text-gray-400">
+                            <i class="fa-solid fa-plus text-[10px]"></i> Batch:
+                        </div>
+                        <input type="month" required class="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-emerald-500">
+                        <input type="number" min="0" placeholder="Qty" class="w-16 bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-emerald-500" title="Initial Quantity">
                         <label class="flex items-center gap-1 text-xs text-gray-400 cursor-pointer">
                             <input type="checkbox" class="accent-emerald-500 rounded"> Opened
                         </label>
-                        <input type="text" placeholder="Instance specific notes..." class="flex-1 min-w-[140px] bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-emerald-500">
+                        <input type="text" placeholder="Instance notes..." class="flex-1 min-w-[120px] bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-emerald-500">
                         <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 py-1.5 rounded font-medium transition">Insert</button>
                     </form>
                 `;
@@ -384,9 +415,14 @@
         function addBatchInstance(e, medIdx) {
             e.preventDefault();
             const form = e.target;
-            const dateInput = form.elements[0].value;
-            const openedInput = form.elements[1].checked;
-            let notesInput = form.elements[2].value.trim();
+            
+            // Month elements return strings formatted as YYYY-MM
+            const monthInput = form.elements[0].value; 
+            const formattedDate = monthInput ? `${monthInput}-01` : ''; // Appending 01 safely internalizes it
+            
+            const initialQuantity = parseFloat(form.elements[1].value) || '';
+            const openedInput = form.elements[2].checked;
+            let notesInput = form.elements[3].value.trim();
 
             if (openedInput && !notesInput.includes("Opened on:")) {
                 const timestamp = new Date().toLocaleDateString();
@@ -395,9 +431,11 @@
 
             const newBatch = {
                 id: 'b-' + Date.now() + '-' + Math.floor(Math.random()*1000),
-                expiry: dateInput,
+                expiry: formattedDate,
                 opened: openedInput,
-                notes: notesInput
+                notes: notesInput,
+                initialQty: initialQuantity,
+                currentQty: openedInput ? '' : initialQuantity // Defaults remaining to full if unopened
             };
 
             state.medicines[medIdx].batches.push(newBatch);
@@ -427,13 +465,22 @@
             renderApp();
         }
 
-        // Mutation Actions: Inline Input Box Sync Drivers
         function updateBatchNotes(medName, batchId, newText) {
             const med = state.medicines.find(m => m.name === medName);
             if (!med) return;
             const batch = med.batches.find(b => b.id === batchId);
             if (batch) {
                 batch.notes = newText.trim();
+                saveState();
+            }
+        }
+
+        function updateBatchQuantity(medName, batchId, targetKey, value) {
+            const med = state.medicines.find(m => m.name === medName);
+            if (!med) return;
+            const batch = med.batches.find(b => b.id === batchId);
+            if (batch) {
+                batch[targetKey] = value !== '' ? parseFloat(value) : '';
                 saveState();
             }
         }
@@ -459,7 +506,7 @@
             
             state.replacementList.push({
                 name: med.name,
-                notes: `Batch instance (Had Expiry: ${batch.expiry || 'N/A'}) depleted or flagged for swap.`
+                notes: `Batch instance (Had Expiry: ${formatVisualDate(batch.expiry)}) depleted or flagged for swap.`
             });
 
             saveState();
@@ -472,7 +519,7 @@
                 let existingMed = state.medicines.find(m => m.name.toLowerCase() === item.name.toLowerCase());
                 
                 if (!existingMed) {
-                    existingMed = { name: item.name, unit: 'bottle', tags: [], batches: [] };
+                    existingMed = { name: item.name, unit: state.units[0] || 'unit', tags: [], batches: [] };
                     state.medicines.push(existingMed);
                 }
                 
@@ -480,7 +527,9 @@
                     id: 'b-' + Date.now(),
                     expiry: '',
                     opened: false,
-                    notes: 'Newly restocked unit'
+                    notes: 'Newly restocked unit',
+                    initialQty: '',
+                    currentQty: ''
                 });
             }
             state.replacementList.splice(index, 1);
@@ -505,14 +554,19 @@
             renderApp();
         }
 
-        // Custom Tag Configuration Controllers & Global Editor
+        // Custom Tag & Unit Type Configuration Controllers & Global Editor
         function renderTagSelections() {
+            if(!state.units) state.units = ["bottle", "tablet box", "suppository", "nebulizer solution"];
+            
             const filterSelect = document.getElementById('tagFilter');
             const formContainer = document.getElementById('formTagContainer');
+            const medUnitSelect = document.getElementById('medUnit');
             
             filterSelect.innerHTML = '<option value="">All Tags / Uses</option>';
             formContainer.innerHTML = '';
+            medUnitSelect.innerHTML = '';
 
+            // Render tag entities
             state.tags.forEach(tag => {
                 const opt = document.createElement('option');
                 opt.value = tag;
@@ -524,71 +578,74 @@
                 label.innerHTML = `<input type="checkbox" value="${tag}" class="accent-emerald-500 rounded text-[10px]"> ${tag}`;
                 formContainer.appendChild(label);
             });
+
+            // Render medicine dynamic unit list selectors
+            state.units.forEach(unit => {
+                const opt = document.createElement('option');
+                opt.value = unit;
+                opt.innerText = unit.charAt(0).toUpperCase() + unit.slice(1);
+                medUnitSelect.appendChild(opt);
+            });
         }
 
         function toggleTagModal(show) {
             const modal = document.getElementById('tagModal');
             modal.classList.toggle('hidden', !show);
             if (show) {
-                const list = document.getElementById('modalTagList');
-                list.innerHTML = '';
+                // Redraw classification list
+                const tagList = document.getElementById('modalTagList');
+                tagList.innerHTML = '';
                 state.tags.forEach((tag, index) => {
                     const row = document.createElement('div');
-                    row.className = "flex items-center justify-between bg-gray-900 px-3 py-1.5 rounded border border-gray-700 text-sm";
+                    row.className = "flex items-center justify-between bg-gray-900 px-2 py-1 rounded border border-gray-700 text-xs";
                     row.innerHTML = `
-                        <span id="tag-text-${index}" class="font-medium text-gray-200 select-none">${tag}</span>
-                        <div class="flex items-center gap-2">
-                            <button onclick="inlineEditTag(${index})" title="Rename Tag" class="text-gray-400 hover:text-blue-400 p-1 transition"><i class="fa-solid fa-pencil text-xs"></i></button>
-                            <button onclick="deleteGlobalTag(${index})" title="Delete Tag" class="text-gray-500 hover:text-red-400 p-1 transition"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                        <span id="tag-text-${index}" class="font-medium text-gray-200">${tag}</span>
+                        <div class="flex items-center gap-1">
+                            <button onclick="inlineEditTag(${index})" class="text-gray-400 hover:text-blue-400 p-1"><i class="fa-solid fa-pencil text-[10px]"></i></button>
+                            <button onclick="deleteGlobalTag(${index})" class="text-gray-500 hover:text-red-400 p-1"><i class="fa-solid fa-trash-can text-[10px]"></i></button>
                         </div>
                     `;
-                    list.appendChild(row);
+                    tagList.appendChild(row);
+                });
+
+                // Redraw dynamic medical forms/units list
+                const unitList = document.getElementById('modalUnitList');
+                unitList.innerHTML = '';
+                state.units.forEach((unit, index) => {
+                    const row = document.createElement('div');
+                    row.className = "flex items-center justify-between bg-gray-900 px-2 py-1 rounded border border-gray-700 text-xs";
+                    row.innerHTML = `
+                        <span id="unit-text-${index}" class="font-medium text-gray-200">${unit}</span>
+                        <div class="flex items-center gap-1">
+                            <button onclick="inlineEditUnitType(${index})" class="text-gray-400 hover:text-blue-400 p-1"><i class="fa-solid fa-pencil text-[10px]"></i></button>
+                            <button onclick="deleteGlobalUnitType(${index})" class="text-gray-500 hover:text-red-400 p-1"><i class="fa-solid fa-trash-can text-[10px]"></i></button>
+                        </div>
+                    `;
+                    unitList.appendChild(row);
                 });
             }
         }
 
+        // Inline Classifications Edit Logic
         function inlineEditTag(index) {
             const labelSpan = document.getElementById(`tag-text-${index}`);
             if (!labelSpan) return;
-            
             const oldName = state.tags[index];
             const input = document.createElement('input');
             input.type = 'text';
             input.value = oldName;
-            input.className = "bg-gray-800 border border-blue-500 rounded px-2 py-0.5 text-sm text-white w-2/3 focus:outline-none";
-            
-            input.onblur = function() {
-                finishTagEdit(index, oldName, input.value.trim());
-            };
-            input.onkeydown = function(e) {
-                if (e.key === 'Enter') {
-                    finishTagEdit(index, oldName, input.value.trim());
-                }
-            };
-            
+            input.className = "bg-gray-800 border border-blue-500 rounded px-1.5 py-0.5 text-xs text-white focus:outline-none";
+            input.onblur = function() { finishTagEdit(index, oldName, input.value.trim()); };
+            input.onkeydown = function(e) { if (e.key === 'Enter') finishTagEdit(index, oldName, input.value.trim()); };
             labelSpan.replaceWith(input);
             input.focus();
-            input.select();
         }
 
         function finishTagEdit(index, oldName, newName) {
-            if (!newName || newName === oldName) {
-                toggleTagModal(true); // Soft redraw resets inputs flawlessly
-                return;
-            }
-            if (state.tags.includes(newName)) {
-                alert("A tag with that name already exists!");
-                toggleTagModal(true);
-                return;
-            }
-
+            if (!newName || newName === oldName) { toggleTagModal(true); return; }
+            if (state.tags.includes(newName)) { alert("Tag duplicate rejected."); toggleTagModal(true); return; }
             state.tags[index] = newName;
-
-            // Cascade update down through all structural references
-            state.medicines.forEach(med => {
-                med.tags = med.tags.map(t => t === oldName ? newName : t);
-            });
-
+            state.medicines.forEach(med => { med.tags = med.tags.map(t => t === oldName ? newName : t); });
             saveState();
             renderTagSelections();
             toggleTagModal(true);
@@ -611,11 +668,57 @@
         function deleteGlobalTag(index) {
             const tagToRemove = state.tags[index];
             state.tags.splice(index, 1);
-            
-            state.medicines.forEach(med => {
-                med.tags = med.tags.filter(t => t !== tagToRemove);
-            });
+            state.medicines.forEach(med => { med.tags = med.tags.filter(t => t !== tagToRemove); });
+            saveState();
+            renderTagSelections();
+            toggleTagModal(true);
+            renderApp();
+        }
 
+        // Inline Units Matrix Edit Logic
+        function inlineEditUnitType(index) {
+            const labelSpan = document.getElementById(`unit-text-${index}`);
+            if (!labelSpan) return;
+            const oldName = state.units[index];
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = oldName;
+            input.className = "bg-gray-800 border border-blue-500 rounded px-1.5 py-0.5 text-xs text-white focus:outline-none";
+            input.onblur = function() { finishUnitTypeEdit(index, oldName, input.value.trim()); };
+            input.onkeydown = function(e) { if (e.key === 'Enter') finishUnitTypeEdit(index, oldName, input.value.trim()); };
+            labelSpan.replaceWith(input);
+            input.focus();
+        }
+
+        function finishUnitTypeEdit(index, oldName, newName) {
+            if (!newName || newName === oldName) { toggleTagModal(true); return; }
+            if (state.units.includes(newName)) { alert("Unit form duplicate rejected."); toggleTagModal(true); return; }
+            state.units[index] = newName.toLowerCase();
+            state.medicines.forEach(med => { if(med.unit === oldName) med.unit = newName.toLowerCase(); });
+            saveState();
+            renderTagSelections();
+            toggleTagModal(true);
+            renderApp();
+        }
+
+        function createNewUnitType(e) {
+            e.preventDefault();
+            const input = document.getElementById('newUnitName');
+            const name = input.value.trim().toLowerCase();
+            if (name && !state.units.includes(name)) {
+                state.units.push(name);
+                saveState();
+                renderTagSelections();
+                toggleTagModal(true);
+                input.value = '';
+            }
+        }
+
+        function deleteGlobalUnitType(index) {
+            const unitToRemove = state.units[index];
+            state.units.splice(index, 1);
+            // Re-assign orphaned medicines back to a generic unit form index
+            state.medicines.forEach(med => { if (med.unit === unitToRemove) med.unit = state.units[0] || 'unit'; });
             saveState();
             renderTagSelections();
             toggleTagModal(true);
@@ -625,7 +728,6 @@
         // ==========================================
         //  GOOGLE DRIVE SYNC ENGINE ARCHITECTURE (v3.1)
         // ==========================================
-        // Leverages standard drive.file authorization mapping rules
         const CLIENT_ID = '780406112630-e41j2re5tcrui6qlhuqo9vnqvvnj0051.apps.googleusercontent.com';
         const API_KEY = 'AIzaSyCEQsFxPErnE-6Nm5Usnn5Eu5_goPggYwk';
         const DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/drive/v3/rest';
@@ -653,11 +755,9 @@
                     document.getElementById('authBtn').innerText = "Drive Connected";
                     document.getElementById('syncStatus').innerText = "Cloud Active";
                     
-                    // Boot Empty Strategy: Always wipe state on initialization token confirmation
-                    state = { medicines: [], replacementList: [], tags: state.tags };
+                    state = { medicines: [], replacementList: [], tags: state.tags, units: state.units };
                     localStorage.removeItem('med_tracker_state');
                     renderApp();
-                    
                     checkButtons();
                 },
             });
@@ -682,7 +782,6 @@
             try {
                 document.getElementById('syncStatus').innerText = "Uploading...";
                 
-                // Query root directory matching layout conventions
                 const listUrl = "https://www.googleapis.com/drive/v3/files?q=name='hmt_database.json'+and+trashed=false&fields=files(id)";
                 const listResponse = await fetch(listUrl, {
                     headers: { 'Authorization': `Bearer ${gapiToken.access_token}` }
@@ -749,7 +848,7 @@
 
                 if (files.length === 0) {
                     document.getElementById('syncStatus').innerText = "No Cloud Data";
-                    alert("No historical hmt_database.json file found in your Google Drive. Try creating a medicine and clicking 'Backup' first.");
+                    alert("No hmt_database.json file found. Try saving a backup first.");
                     return;
                 }
                 
