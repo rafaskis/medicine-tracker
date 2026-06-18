@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Home Medicine Tracker</title>
-    <!-- Tailwind CSS & FontAwesome for identical professional UI -->
+    <title>HMT</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -21,15 +20,13 @@
 </head>
 <body class="bg-gray-900 text-gray-100 font-sans min-h-screen">
 
-    <!-- Top Navigation Bar -->
     <nav class="bg-gray-800 border-b border-gray-700 px-4 py-3 shadow-md sticky top-0 z-50">
         <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
             <div class="flex items-center gap-2">
                 <i class="fa-solid fa-file-medical text-emerald-400 text-2xl"></i>
-                <h1 class="text-xl font-bold tracking-tight">MedCabinet <span class="text-xs text-gray-400 font-normal">v2.0</span></h1>
+                <h1 class="text-xl font-bold tracking-tight">HMT <span class="text-xs text-gray-400 font-normal">v2.0</span></h1>
             </div>
             
-            <!-- Cloud Sync Controls -->
             <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
                 <button id="authBtn" onclick="handleAuthClick()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-2 rounded font-semibold transition flex items-center gap-1">
                     <i class="fa-brand fa-google"></i> Connect Drive
@@ -45,10 +42,8 @@
         </div>
     </nav>
 
-    <!-- Main Content Container -->
     <main class="max-w-4xl mx-auto p-4 space-y-6">
 
-        <!-- Search, Tag Filter, & Global Management Panel -->
         <div class="bg-gray-800 p-4 rounded-xl border border-gray-700 shadow-lg space-y-3">
             <div class="flex flex-col md:flex-row gap-3">
                 <div class="relative flex-1">
@@ -66,7 +61,6 @@
             </div>
         </div>
 
-        <!-- Add New Drug Entry Form -->
         <div class="bg-gray-800 p-5 rounded-xl border border-gray-700 shadow-lg">
             <h2 class="text-md font-bold text-gray-200 mb-3 flex items-center gap-2">
                 <i class="fa-solid fa-plus-circle text-emerald-400"></i> Register New Medicine
@@ -85,8 +79,7 @@
                     </select>
                 </div>
                 <div class="sm:col-span-4 flex flex-wrap gap-1 items-center bg-gray-900 border border-gray-700 rounded-lg p-1 max-h-[38px] overflow-y-auto" id="formTagContainer">
-                    <!-- Checkboxes generated dynamically -->
-                </div>
+                    </div>
                 <div class="sm:col-span-12 flex justify-end mt-1">
                     <button type="submit" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-5 py-2 rounded-lg text-sm transition">
                         Add to System
@@ -95,48 +88,42 @@
             </form>
         </div>
 
-        <!-- SECTION 1: Active Home Inventory -->
         <div class="space-y-3">
             <h2 class="text-sm font-bold tracking-wider text-gray-400 uppercase px-1 flex items-center justify-between">
                 <span><i class="fa-solid fa-box-tissue mr-1"></i> Home Medicine Cabinet</span>
                 <span id="activeCount" class="text-xs bg-gray-800 text-gray-300 px-2 py-0.5 rounded-full">0 Types</span>
             </h2>
             <div id="activeContainer" class="space-y-2">
-                <!-- Injected via JavaScript -->
-            </div>
+                </div>
         </div>
 
-        <!-- SECTION 2: Needs Replacement -->
         <div class="space-y-3 pt-4 border-t border-gray-800">
             <h2 class="text-sm font-bold tracking-wider text-red-400 uppercase px-1 flex items-center justify-between">
                 <span><i class="fa-solid fa-basket-shopping mr-1"></i> Needs Replacement / Shopping List</span>
                 <span id="replaceCount" class="text-xs bg-red-950/40 text-red-400 border border-red-900 px-2 py-0.5 rounded-full">0 Items</span>
             </h2>
             <div id="replaceContainer" class="bg-gray-800 rounded-xl border border-gray-700 divide-y divide-gray-700 shadow-md">
-                <!-- Injected via JavaScript -->
-            </div>
+                </div>
         </div>
 
     </main>
 
-    <!-- GLOBAL TAG MANAGEMENT MODAL -->
     <div id="tagModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-gray-800 border border-gray-700 rounded-xl w-full max-w-md shadow-2xl p-5 space-y-4">
             <div class="flex items-center justify-between border-b border-gray-700 pb-2">
-                <h3 class="text-lg font-bold text-gray-200"><i class="fa-solid fa-tags text-blue-400 mr-1"></i> Custom Tag System</h3>
+                <h3 class="text-lg font-bold text-gray-200"><i class="fa-solid fa-tags text-blue-400 mr-1"></i> Tag System</h3>
                 <button onclick="toggleTagModal(false)" class="text-gray-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
             </div>
+            <p class="text-xs text-gray-400 bg-gray-900 p-2 rounded border border-gray-700/60"><i class="fa-solid fa-circle-info text-blue-400 mr-1"></i> Double-click on any tag name text below to edit and rename it globally.</p>
             <form onsubmit="createNewTag(event)" class="flex gap-2">
                 <input type="text" id="newTagName" required placeholder="New tag name (e.g., Antibiotics)" class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500">
                 <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white text-sm px-4 py-1.5 rounded-lg font-medium transition">Add</button>
             </form>
             <div id="modalTagList" class="space-y-1 max-h-60 overflow-y-auto pr-1">
-                <!-- Tag entries rows injected here -->
-            </div>
+                </div>
         </div>
     </div>
 
-    <!-- MAIN CORE LOGIC SCRIPT -->
     <script>
         // Core Reactive State Object
         let state = {
@@ -145,13 +132,12 @@
             tags: ["Adults", "Kids", "Infants", "Pain Relief", "Allergy", "First Aid"]
         };
 
-        // UI Persistence
+        // UI Persistence Strategy: Local Cache is bypassed if cloud syncing sequence takes over.
         function loadState() {
             const saved = localStorage.getItem('med_tracker_state');
             if (saved) {
                 try { state = JSON.parse(saved); } catch(e) { console.error("State parse error", e); }
             }
-            // Sync UI Forms
             renderTagSelections();
             renderApp();
         }
@@ -194,32 +180,27 @@
 
             // 1. Render Active Cabinet
             state.medicines.forEach((med, medIdx) => {
-                // Filters match checks
                 const matchesSearch = med.name.toLowerCase().includes(searchQ);
                 const matchesTag = !filterTag || med.tags.includes(filterTag);
                 
                 if (!matchesSearch || !matchesTag) return;
                 visibleActiveCount++;
 
-                // Step 3: Smart FIFO sort batches internally by expiration date
+                // Smart FIFO sort batches internally by expiration date
                 const sortedBatches = [...med.batches].sort((a, b) => {
                     if (!a.expiry) return 1;
                     if (!b.expiry) return -1;
                     return new Date(a.expiry) - new Date(b.expiry);
                 });
 
-                // Step 4: Aggregate batch totals for parent row display badge
                 const totalUnits = med.batches.length;
                 const unitLabel = totalUnits === 1 ? med.unit : `${med.unit}s`;
-
-                // Unique DOM nodes identification
                 const cardId = `med-card-${medIdx}`;
                 
                 const medCard = document.createElement('div');
                 medCard.className = "bg-gray-800 border border-gray-700 rounded-xl overflow-hidden shadow-md transition-all duration-200";
                 medCard.id = cardId;
 
-                // Parent Header block assembly
                 let headerHtml = `
                     <div onclick="toggleAccordion('${cardId}')" class="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-750/50 select-none">
                         <div class="flex items-center gap-3">
@@ -238,10 +219,8 @@
                     </div>
                 `;
 
-                // Accordion Drawer Content Block assembly
                 let contentHtml = `<div class="accordion-content bg-gray-900/40 border-t border-gray-750/60 px-4 pb-4">`;
                 
-                // Active Tags Block (Hidden on main header row to keep it sleek)
                 if(med.tags && med.tags.length > 0) {
                     contentHtml += `<div class="flex flex-wrap gap-1 py-3 border-b border-gray-800">`;
                     med.tags.forEach(t => {
@@ -250,7 +229,6 @@
                     contentHtml += `</div>`;
                 }
 
-                // Injecting Individual Bottles/Boxes rows
                 contentHtml += `<div class="space-y-2 mt-3">`;
                 if (sortedBatches.length === 0) {
                     contentHtml += `<p class="text-xs text-gray-500 italic py-2 text-center">No batches registered. Add an instance below.</p>`;
@@ -285,7 +263,6 @@
                 }
                 contentHtml += `</div>`;
 
-                // Add Sub-batch Quick Inline Form
                 contentHtml += `
                     <form onsubmit="addBatchInstance(event, ${medIdx})" class="mt-4 pt-3 border-t border-gray-800 flex flex-wrap gap-2 items-center">
                         <span class="text-xs font-bold text-gray-400"><i class="fa-solid fa-plus text-[10px] mr-0.5"></i> Stock Unit:</span>
@@ -352,7 +329,6 @@
             const nameInput = document.getElementById('medName');
             const unitSelect = document.getElementById('medUnit');
             
-            // Gather selected tags from container checkboxes
             const checkedTags = [];
             document.querySelectorAll('#formTagContainer input:checked').forEach(cb => {
                 checkedTags.push(cb.value);
@@ -368,10 +344,8 @@
             state.medicines.push(newMed);
             saveState();
             
-            // Reset inputs cleanly
             nameInput.value = '';
             document.querySelectorAll('#formTagContainer input:checked').forEach(cb => cb.checked = false);
-            
             renderApp();
         }
 
@@ -382,7 +356,6 @@
             const openedInput = form.elements[1].checked;
             let notesInput = form.elements[2].value.trim();
 
-            // Idea 2 Implementation: log initialization time if pre-opened
             if (openedInput && !notesInput.includes("Opened on:")) {
                 const timestamp = new Date().toLocaleDateString();
                 notesInput = notesInput ? `${notesInput} (Opened on: ${timestamp})` : `Opened on: ${timestamp}`;
@@ -400,7 +373,6 @@
             form.reset();
             renderApp();
             
-            // Keep accordion frame expanded post-insertion
             document.getElementById(`med-card-${medIdx}`).classList.add('accordion-open');
             document.getElementById(`med-card-${medIdx}`).querySelector('.arrow-icon').style.transform = 'rotate(90deg)';
         }
@@ -414,7 +386,6 @@
 
             batch.opened = isChecked;
 
-            // Idea 2 Implementation: Automate dynamic timestamp insertion when clicking open
             if (isChecked && !batch.notes.includes("Opened on:")) {
                 const timestamp = new Date().toLocaleDateString();
                 batch.notes = batch.notes ? `${batch.notes} (Opened on: ${timestamp})` : `Opened on: ${timestamp}`;
@@ -472,7 +443,6 @@
                     state.medicines.push(existingMed);
                 }
                 
-                // Creates an un-dated fresh slot for incoming batch configurations
                 existingMed.batches.push({
                     id: 'b-' + Date.now(),
                     expiry: '',
@@ -502,23 +472,20 @@
             renderApp();
         }
 
-        // Idea 5 Custom Tag Configuration Controllers
+        // Custom Tag Configuration Controllers & Global Editor
         function renderTagSelections() {
             const filterSelect = document.getElementById('tagFilter');
             const formContainer = document.getElementById('formTagContainer');
             
-            // Retain absolute base "All" state
             filterSelect.innerHTML = '<option value="">All Tags / Uses</option>';
             formContainer.innerHTML = '';
 
             state.tags.forEach(tag => {
-                // Populate Dropdown Search Filter
                 const opt = document.createElement('option');
                 opt.value = tag;
                 opt.innerText = tag;
                 filterSelect.appendChild(opt);
 
-                // Populate Form Registration Grid
                 const label = document.createElement('label');
                 label.className = "flex items-center gap-1 bg-gray-800 text-xs px-2 py-0.5 rounded text-gray-300 border border-gray-700 cursor-pointer whitespace-nowrap";
                 label.innerHTML = `<input type="checkbox" value="${tag}" class="accent-emerald-500 rounded text-[10px]"> ${tag}`;
@@ -536,12 +503,58 @@
                     const row = document.createElement('div');
                     row.className = "flex items-center justify-between bg-gray-900 px-3 py-1.5 rounded border border-gray-700 text-sm";
                     row.innerHTML = `
-                        <span>${tag}</span>
+                        <span class="cursor-pointer font-medium text-gray-200 select-none hover:text-blue-400 transition" title="Double click to rename" ondblclick="inlineEditTag(${index}, this)">${tag}</span>
                         <button onclick="deleteGlobalTag(${index})" class="text-gray-500 hover:text-red-400 transition"><i class="fa-solid fa-trash-can text-xs"></i></button>
                     `;
                     list.appendChild(row);
                 });
             }
+        }
+
+        function inlineEditTag(index, element) {
+            const oldName = state.tags[index];
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = oldName;
+            input.className = "bg-gray-800 border border-blue-500 rounded px-2 py-0.5 text-sm text-white focus:outline-none";
+            
+            input.onblur = function() {
+                finishTagEdit(index, oldName, input.value.trim(), element);
+            };
+            input.onkeydown = function(e) {
+                if (e.key === 'Enter') {
+                    finishTagEdit(index, oldName, input.value.trim(), element);
+                }
+            };
+            
+            element.replaceWith(input);
+            input.focus();
+            input.select();
+        }
+
+        function finishTagEdit(index, oldName, newName, originalElement) {
+            if (!newName || newName === oldName) {
+                toggleTagModal(true); // Redraws to safely reset
+                return;
+            }
+            if (state.tags.includes(newName)) {
+                alert("A tag with that name already exists!");
+                toggleTagModal(true);
+                return;
+            }
+
+            // Update in core tags track configuration registry
+            state.tags[index] = newName;
+
+            // Cascade update into all medicines containing this modified flag element string
+            state.medicines.forEach(med => {
+                med.tags = med.tags.map(t => t === oldName ? newName : t);
+            });
+
+            saveState();
+            renderTagSelections();
+            toggleTagModal(true);
+            renderApp();
         }
 
         function createNewTag(e) {
@@ -552,7 +565,7 @@
                 state.tags.push(name);
                 saveState();
                 renderTagSelections();
-                toggleTagModal(true); // refresh view
+                toggleTagModal(true);
                 input.value = '';
             }
         }
@@ -561,7 +574,6 @@
             const tagToRemove = state.tags[index];
             state.tags.splice(index, 1);
             
-            // Clean scrub any historical instances carrying the dead tag
             state.medicines.forEach(med => {
                 med.tags = med.tags.filter(t => t !== tagToRemove);
             });
@@ -575,7 +587,6 @@
         // ==========================================
         //  GOOGLE DRIVE SYNC ENGINE ARCHITECTURE
         // ==========================================
-        // Copy-paste target for your verified API credentials setup.
         const CLIENT_ID = '780406112630-e41j2re5tcrui6qlhuqo9vnqvvnj0051.apps.googleusercontent.com';
         const API_KEY = 'AIzaSyCEQsFxPErnE-6Nm5Usnn5Eu5_goPggYwk';
         const DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/drive/v3/rest';
@@ -585,7 +596,6 @@
         let gapiInited = false;
         let gapiToken = null;
 
-        // Script loading hooks
         function initGapi() {
             gapi.load('client', async () => {
                 await gapi.client.init({ apiKey: API_KEY, discoveryDocs: [DISCOVERY_DOC] });
@@ -602,7 +612,13 @@
                     if (resp.error !== undefined) throw (resp);
                     gapiToken = resp;
                     document.getElementById('authBtn').innerText = "Drive Connected";
-                    document.getElementById('syncStatus').innerText = "Cloud Synced";
+                    document.getElementById('syncStatus').innerText = "Cloud Active";
+                    
+                    // Boot Empty Strategy: Wipe local storage cache once cloud authorization confirms runtime start
+                    state = { medicines: [], replacementList: [], tags: state.tags };
+                    localStorage.removeItem('med_tracker_state');
+                    renderApp();
+                    
                     checkButtons();
                 },
             });
@@ -619,13 +635,11 @@
             tokenClient.requestAccessToken({ prompt: 'consent' });
         }
 
-        // Cloud Transaction Upload logic
         async function uploadToDrive() {
             try {
                 document.getElementById('syncStatus').innerText = "Uploading...";
-                // Search for existing file configurations
                 const response = await gapi.client.drive.files.list({
-                    q: "name='med_cabinet_backup.json' and spaces='appDataFolder'",
+                    q: "name='hmt_database.json' and spaces='appDataFolder'",
                     fields: 'files(id)',
                     spaces: 'appDataFolder'
                 });
@@ -634,7 +648,7 @@
                 const boundary = 'foo_bar_baz';
                 const delimiter = `\r\n--${boundary}\r\n`;
                 const close_delim = `\r\n--${boundary}--`;
-                const metadata = { 'name': 'med_cabinet_backup.json', 'parents': ['appDataFolder'] };
+                const metadata = { 'name': 'hmt_database.json', 'parents': ['appDataFolder'] };
                 const media = JSON.stringify(state);
 
                 let multipartRequestBody =
@@ -647,7 +661,6 @@
                     close_delim;
 
                 if (files.length > 0) {
-                    // Update current file configuration patch execution
                     const fileId = files[0].id;
                     await gapi.client.request({
                         'path': `/upload/drive/v3/files/${fileId}`,
@@ -657,7 +670,6 @@
                         'body': multipartRequestBody
                     });
                 } else {
-                    // Creation transaction script
                     await gapi.client.request({
                         'path': '/upload/drive/v3/files',
                         'method': 'POST',
@@ -666,25 +678,24 @@
                         'body': multipartRequestBody
                     });
                 }
-                document.getElementById('syncStatus').innerText = "Backup complete!";
+                document.getElementById('syncStatus').innerText = "Saved to Cloud!";
             } catch (err) {
                 document.getElementById('syncStatus').innerText = "Upload Failed";
                 console.error(err);
             }
         }
 
-        // Cloud Transaction Import logic
         async function syncFromDrive() {
             try {
                 document.getElementById('syncStatus').innerText = "Downloading...";
                 const response = await gapi.client.drive.files.list({
-                    q: "name='med_cabinet_backup.json' and spaces='appDataFolder'",
+                    q: "name='hmt_database.json' and spaces='appDataFolder'",
                     fields: 'files(id)',
                     spaces: 'appDataFolder'
                 });
                 const files = response.result.files;
                 if (files.length === 0) {
-                    alert("No backup found on Drive appData folder registry.");
+                    alert("No historical hmt_database.json file found inside Google Drive sandbox folder.");
                     document.getElementById('syncStatus').innerText = "No Cloud Data";
                     return;
                 }
@@ -709,7 +720,6 @@
         window.addEventListener('DOMContentLoaded', loadState);
     </script>
 
-    <!-- Async API library injections for ecosystem binding -->
     <script async defer src="https://apis.google.com/js/api.js" onload="initGapi()"></script>
     <script async defer src="https://accounts.google.com/gsi/client" onload="initGis()"></script>
 </body>
