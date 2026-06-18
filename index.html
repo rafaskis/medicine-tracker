@@ -24,7 +24,7 @@
         <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
             <div class="flex items-center gap-2">
                 <i class="fa-solid fa-file-medical text-emerald-400 text-2xl"></i>
-                <h1 class="text-xl font-bold tracking-tight">HMT <span class="text-xs text-gray-400 font-normal">v3.0</span></h1>
+                <h1 class="text-xl font-bold tracking-tight">HMT <span class="text-xs text-gray-400 font-normal">v3.1</span></h1>
             </div>
             
             <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
@@ -427,6 +427,7 @@
             renderApp();
         }
 
+        // Mutation Actions: Inline Input Box Sync Drivers
         function updateBatchNotes(medName, batchId, newText) {
             const med = state.medicines.find(m => m.name === medName);
             if (!med) return;
@@ -622,12 +623,13 @@
         }
 
         // ==========================================
-        //  GOOGLE DRIVE SYNC ENGINE ARCHITECTURE
+        //  GOOGLE DRIVE SYNC ENGINE ARCHITECTURE (v3.1)
         // ==========================================
+        // Leverages standard drive.file authorization mapping rules
         const CLIENT_ID = '780406112630-e41j2re5tcrui6qlhuqo9vnqvvnj0051.apps.googleusercontent.com';
         const API_KEY = 'AIzaSyCEQsFxPErnE-6Nm5Usnn5Eu5_goPggYwk';
         const DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/drive/v3/rest';
-        const SCOPES = 'https://www.googleapis.com/auth/drive.appdata';
+        const SCOPES = 'https://www.googleapis.com/auth/drive.file';
 
         let tokenClient;
         let gapiInited = false;
@@ -669,7 +671,6 @@
         }
 
         function handleAuthClick() {
-            // Forces Google to re-evaluate scopes and display the permission checkboxes
             tokenClient.requestAccessToken({ prompt: 'select_account consent' });
         }
 
@@ -681,7 +682,8 @@
             try {
                 document.getElementById('syncStatus').innerText = "Uploading...";
                 
-                const listUrl = "https://www.googleapis.com/drive/v3/files?q=name='hmt_database.json'+and+spaces='appDataFolder'&spaces=appDataFolder&fields=files(id)";
+                // Query root directory matching layout conventions
+                const listUrl = "https://www.googleapis.com/drive/v3/files?q=name='hmt_database.json'+and+trashed=false&fields=files(id)";
                 const listResponse = await fetch(listUrl, {
                     headers: { 'Authorization': `Bearer ${gapiToken.access_token}` }
                 });
@@ -691,7 +693,7 @@
                 const boundary = 'foo_bar_baz';
                 const delimiter = `\r\n--${boundary}\r\n`;
                 const close_delim = `\r\n--${boundary}--`;
-                const metadata = { 'name': 'hmt_database.json', 'parents': ['appDataFolder'] };
+                const metadata = { 'name': 'hmt_database.json' };
                 const media = JSON.stringify(state);
 
                 let multipartRequestBody =
@@ -738,7 +740,7 @@
             try {
                 document.getElementById('syncStatus').innerText = "Downloading...";
                 
-                const listUrl = "https://www.googleapis.com/drive/v3/files?q=name='hmt_database.json'+and+spaces='appDataFolder'&spaces=appDataFolder&fields=files(id)";
+                const listUrl = "https://www.googleapis.com/drive/v3/files?q=name='hmt_database.json'+and+trashed=false&fields=files(id)";
                 const listResponse = await fetch(listUrl, {
                     headers: { 'Authorization': `Bearer ${gapiToken.access_token}` }
                 });
@@ -747,7 +749,7 @@
 
                 if (files.length === 0) {
                     document.getElementById('syncStatus').innerText = "No Cloud Data";
-                    alert("No historical database file found inside Google Drive sandbox. Try clicking 'Backup' first to create it.");
+                    alert("No historical hmt_database.json file found in your Google Drive. Try creating a medicine and clicking 'Backup' first.");
                     return;
                 }
                 
